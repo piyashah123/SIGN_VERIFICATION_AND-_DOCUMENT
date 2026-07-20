@@ -1,0 +1,678 @@
+
+
+
+Document signature examiner · HTML
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Examiner's Desk — Document & Signature Verification</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B1220;
+    --ink-2:#111A2B;
+    --ink-3:#1B2740;
+    --paper:#F6EFDD;
+    --paper-2:#EDE3C8;
+    --paper-line:#D9CBA3;
+    --amber:#C9922B;
+    --verified:#3B8C63;
+    --flag:#B8412F;
+    --review:#C9922B;
+    --muted:#8A93A6;
+    --text-ink:#EDE7D6;
+    --text-paper:#241F14;
+    --text-paper-soft:#5C5138;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 15% -10%, #16223B 0%, transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, #16223B 0%, transparent 55%),
+      var(--ink);
+    color:var(--text-ink);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    padding:32px 20px 60px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;}
+ 
+  /* header */
+  .masthead{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    border-bottom:1px solid #2A3652;
+    padding-bottom:18px;margin-bottom:26px;
+    flex-wrap:wrap;gap:14px;
+  }
+  .case-no{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;letter-spacing:.12em;color:var(--amber);
+    text-transform:uppercase;
+  }
+  h1{
+    font-family:'Special Elite',cursive;
+    font-weight:400;
+    font-size:clamp(26px,4vw,38px);
+    margin:6px 0 0;
+    letter-spacing:.01em;
+    color:var(--text-ink);
+  }
+  .subtitle{
+    font-size:13px;color:var(--muted);max-width:340px;text-align:right;line-height:1.5;
+  }
+ 
+  /* layout */
+  .desk{
+    display:grid;
+    grid-template-columns:minmax(300px,380px) 1fr;
+    gap:22px;
+  }
+  @media (max-width:860px){ .desk{grid-template-columns:1fr;} }
+ 
+  .panel{
+    background:var(--ink-2);
+    border:1px solid #263455;
+    border-radius:6px;
+    padding:20px;
+  }
+  .panel + .panel{margin-top:20px;}
+  .panel-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--amber);margin:0 0 14px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .panel-label::before{content:'';width:6px;height:6px;background:var(--amber);border-radius:1px;transform:rotate(45deg);}
+ 
+  /* dropzone */
+  .dropzone{
+    border:1.5px dashed #3A4568;
+    border-radius:5px;
+    padding:22px 14px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .15s, background .15s;
+    background:var(--ink-3);
+  }
+  .dropzone:hover, .dropzone.drag{border-color:var(--amber);background:#20304F;}
+  .dropzone p{margin:0;font-size:13px;color:var(--muted);}
+  .dropzone strong{color:var(--text-ink);font-weight:600;}
+  .doc-thumb-wrap{margin-top:14px;display:none;}
+  .doc-thumb-wrap.show{display:block;}
+  .doc-thumb{
+    width:100%;max-height:150px;object-fit:cover;
+    border-radius:4px;border:1px solid var(--paper-line);
+    display:block;
+  }
+  .meta-grid{
+    margin-top:10px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;color:var(--muted);
+    display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;
+  }
+  .meta-grid span{color:var(--text-ink);}
+ 
+  /* signature pads */
+  .sig-block{margin-top:16px;}
+  .sig-block:first-of-type{margin-top:0;}
+  .sig-head{
+    display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;
+  }
+  .sig-head .tag{
+    font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.08em;
+    color:var(--muted);text-transform:uppercase;
+  }
+  .sig-head button{
+    background:none;border:none;color:var(--muted);font-size:11px;
+    cursor:pointer;font-family:'IBM Plex Mono',monospace;text-decoration:underline;
+    padding:0;
+  }
+  .sig-head button:hover{color:var(--amber);}
+  canvas.sigpad{
+    width:100%;height:110px;
+    background:var(--paper);
+    border-radius:4px;
+    border:1px solid var(--paper-line);
+    touch-action:none;
+    cursor:crosshair;
+    display:block;
+  }
+ 
+  .run-btn{
+    width:100%;margin-top:20px;
+    background:var(--amber);color:#1B1204;
+    border:none;border-radius:4px;
+    padding:13px 16px;
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:600;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;
+    cursor:pointer;
+    transition:filter .15s, transform .1s;
+  }
+  .run-btn:hover{filter:brightness(1.08);}
+  .run-btn:active{transform:translateY(1px);}
+  .run-btn:disabled{opacity:.4;cursor:not-allowed;}
+  .hint{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5;}
+ 
+  /* report panel */
+  .report-panel{
+    background:var(--paper);
+    color:var(--text-paper);
+    border-radius:6px;
+    min-height:520px;
+    position:relative;
+    overflow:hidden;
+    border:1px solid var(--paper-line);
+    display:flex;flex-direction:column;
+  }
+  .report-header{
+    padding:18px 22px 14px;
+    border-bottom:1px solid var(--paper-line);
+    display:flex;justify-content:space-between;align-items:baseline;
+  }
+  .report-header h2{
+    font-family:'Special Elite',cursive;font-weight:400;
+    font-size:17px;margin:0;letter-spacing:.02em;
+  }
+  .report-header span{
+    font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text-paper-soft);
+  }
+  .report-body{
+    flex:1;padding:20px 22px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;line-height:1.85;
+    color:var(--text-paper);
+    position:relative;
+  }
+  .report-line{
+    opacity:0;
+    animation:typeIn .25s forwards;
+  }
+  .report-line .lbl{color:var(--text-paper-soft);}
+  .report-line .val{font-weight:600;}
+  .report-line .ok{color:var(--verified);}
+  .report-line .warn{color:var(--review);}
+  .report-line .bad{color:var(--flag);}
+  @keyframes typeIn{ to{opacity:1;} }
+ 
+  .empty-state{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:40px;color:var(--text-paper-soft);
+  }
+  .empty-state .mark{font-family:'Special Elite',cursive;font-size:15px;color:var(--text-paper);margin-bottom:6px;}
+  .empty-state p{font-size:12.5px;line-height:1.6;max-width:320px;margin:0;}
+ 
+  /* stamp */
+  .stamp{
+    position:absolute;
+    top:42%;left:50%;
+    transform:translate(-50%,-50%) rotate(-14deg) scale(0.4);
+    opacity:0;
+    border:5px solid var(--flag);
+    color:var(--flag);
+    padding:10px 22px;
+    font-family:'Special Elite',cursive;
+    font-size:clamp(22px,4vw,32px);
+    letter-spacing:.06em;
+    border-radius:8px;
+    pointer-events:none;
+    text-align:center;
+    mix-blend-mode:multiply;
+  }
+  .stamp small{
+    display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.15em;margin-top:4px;
+  }
+  .stamp.show{
+    animation:stampDown .5s cubic-bezier(.2,1.4,.4,1) forwards;
+  }
+  @keyframes stampDown{
+    0%{opacity:0;transform:translate(-50%,-50%) rotate(-14deg) scale(2.2);}
+    60%{opacity:1;transform:translate(-50%,-50%) rotate(-10deg) scale(0.92);}
+    100%{opacity:.92;transform:translate(-50%,-50%) rotate(-11deg) scale(1);}
+  }
+ 
+  .disclaimer{
+    border-top:1px solid var(--paper-line);
+    padding:12px 22px;
+    font-size:10.5px;color:var(--text-paper-soft);
+    line-height:1.5;
+  }
+ 
+  .scorebar{
+    margin-top:6px;height:5px;width:100%;background:#E3D7B5;border-radius:3px;overflow:hidden;
+  }
+  .scorebar i{display:block;height:100%;border-radius:3px;transition:width .6s ease;}
+</style>
+</head>
+<body>
+<div class="wrap">
+ 
+  <div class="masthead">
+    <div>
+      <div class="case-no">Case File No. <span id="caseNo">—</span></div>
+      <h1>Examiner's Desk</h1>
+    </div>
+    <div class="subtitle">Smart document verification & signature analysis — evidence intake, forensic-style heuristics, and a live examination readout.</div>
+  </div>
+ 
+  <div class="desk">
+    <!-- LEFT: intake -->
+    <div class="left">
+      <div class="panel">
+        <p class="panel-label">Evidence Intake — Document</p>
+        <div class="dropzone" id="dropzone">
+          <p><strong>Drop a document image</strong><br>or click to browse (JPG / PNG)</p>
+          <input type="file" id="fileInput" accept="image/*" style="display:none">
+        </div>
+        <div class="doc-thumb-wrap" id="thumbWrap">
+          <img class="doc-thumb" id="docThumb" alt="Uploaded document">
+          <div class="meta-grid" id="metaGrid"></div>
+        </div>
+      </div>
+ 
+      <div class="panel">
+        <p class="panel-label">Signature Comparison</p>
+ 
+        <div class="sig-block">
+          <div class="sig-head"><span class="tag">A — Signature on file</span><button data-clear="padA">clear</button></div>
+          <canvas class="sigpad" id="padA"></canvas>
+        </div>
+ 
+        <div class="sig-block">
+          <div class="sig-head"><span class="tag">B — Signature to verify</span><button data-clear="padB">clear</button></div>
+          <canvas class="sigpad" id="padB"></canvas>
+        </div>
+ 
+        <button class="run-btn" id="runBtn" disabled>Run Examination</button>
+        <p class="hint">Draw naturally in both boxes at your normal pace — the examiner reads stroke rhythm, not just shape. Upload a document to enable the button.</p>
+      </div>
+    </div>
+ 
+    <!-- RIGHT: report -->
+    <div class="report-panel">
+      <div class="report-header">
+        <h2>Examination Readout</h2>
+        <span id="timestamp">awaiting evidence</span>
+      </div>
+      <div class="report-body" id="reportBody">
+        <div class="empty-state" id="emptyState">
+          <div class="mark">✒ nothing on the desk yet</div>
+          <p>Upload a document and draw both signatures, then run the examination. Findings will print here as they're generated.</p>
+        </div>
+      </div>
+      <div class="stamp" id="stamp"></div>
+      <div class="disclaimer">Demo tool. Scores are computed client-side from simple image and stroke heuristics (sharpness, block-uniformity, stroke rhythm, density) for illustrative purposes — this is not a certified forensic, legal, or identity-verification system.</div>
+    </div>
+  </div>
+</div>
+ 
+<script>
+// ---------- case number ----------
+document.getElementById('caseNo').textContent =
+  Math.floor(1000+Math.random()*8999) + '-' + new Date().getFullYear();
+ 
+// ---------- document intake ----------
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const thumbWrap = document.getElementById('thumbWrap');
+const docThumb = document.getElementById('docThumb');
+const metaGrid = document.getElementById('metaGrid');
+const runBtn = document.getElementById('runBtn');
+ 
+let docData = null; // {width,height,sizeKB,type,sharpness,uniformity,integrity}
+ 
+dropzone.addEventListener('click', ()=>fileInput.click());
+dropzone.addEventListener('dragover', e=>{e.preventDefault(); dropzone.classList.add('drag');});
+dropzone.addEventListener('dragleave', ()=>dropzone.classList.remove('drag'));
+dropzone.addEventListener('drop', e=>{
+  e.preventDefault(); dropzone.classList.remove('drag');
+  if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e=>{
+  if(e.target.files[0]) handleFile(e.target.files[0]);
+});
+ 
+function handleFile(file){
+  if(!file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = ev=>{
+    const img = new Image();
+    img.onload = ()=>{
+      docThumb.src = ev.target.result;
+      thumbWrap.classList.add('show');
+      analyzeDocument(img, file);
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+ 
+function analyzeDocument(img, file){
+  // draw to offscreen canvas for pixel analysis
+  const c = document.createElement('canvas');
+  const w = c.width = Math.min(img.width, 300);
+  const h = c.height = Math.round(img.height * (w/img.width));
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0,0,w,h);
+  const data = ctx.getImageData(0,0,w,h).data;
+ 
+  // grayscale
+  const gray = new Float32Array(w*h);
+  for(let i=0;i<w*h;i++){
+    const r=data[i*4], g=data[i*4+1], b=data[i*4+2];
+    gray[i] = 0.299*r+0.587*g+0.114*b;
+  }
+ 
+  // sharpness proxy: mean abs gradient (simple edge energy)
+  let gradSum=0, gradCount=0;
+  for(let y=1;y<h-1;y++){
+    for(let x=1;x<w-1;x++){
+      const idx=y*w+x;
+      const gx = gray[idx+1]-gray[idx-1];
+      const gy = gray[idx+w]-gray[idx-w];
+      gradSum += Math.sqrt(gx*gx+gy*gy);
+      gradCount++;
+    }
+  }
+  const sharpness = gradSum/gradCount; // higher = crisper edges/text
+ 
+  // block uniformity: split into 8x8 grid, compute std dev of block means
+  const gridN = 8;
+  const blockMeans = [];
+  const bw = Math.floor(w/gridN), bh = Math.floor(h/gridN);
+  for(let by=0;by<gridN;by++){
+    for(let bx=0;bx<gridN;bx++){
+      let sum=0,count=0;
+      for(let y=by*bh;y<(by+1)*bh && y<h;y++){
+        for(let x=bx*bw;x<(bx+1)*bw && x<w;x++){
+          sum+=gray[y*w+x]; count++;
+        }
+      }
+      if(count) blockMeans.push(sum/count);
+    }
+  }
+  const meanOfBlocks = blockMeans.reduce((a,b)=>a+b,0)/blockMeans.length;
+  const variance = blockMeans.reduce((a,b)=>a+(b-meanOfBlocks)**2,0)/blockMeans.length;
+  const blockStdDev = Math.sqrt(variance); // higher = more visual structure/content variety
+ 
+  // resolution score
+  const megapixels = (img.width*img.height)/1e6;
+  const resScore = Math.min(100, megapixels*40); // rough scale
+ 
+  // combine into an integrity score (illustrative heuristic, not real forensics)
+  const sharpScore = Math.min(100, sharpness*3.2);
+  const structureScore = Math.min(100, blockStdDev*2.6);
+  const integrity = Math.round(resScore*0.25 + sharpScore*0.4 + structureScore*0.35);
+ 
+  docData = {
+    width: img.width, height: img.height,
+    sizeKB: Math.round(file.size/1024),
+    type: file.type.replace('image/','').toUpperCase(),
+    sharpness: sharpScore, structure: structureScore, resolution: resScore,
+    integrity: Math.max(5, Math.min(99, integrity))
+  };
+ 
+  metaGrid.innerHTML = `
+    <div>Dimensions</div><span>${img.width}×${img.height}px</span>
+    <div>File size</div><span>${docData.sizeKB} KB</span>
+    <div>Format</div><span>${docData.type}</span>
+    <div>Resolution grade</div><span>${Math.round(resScore)}/100</span>
+  `;
+  checkReady();
+}
+ 
+// ---------- signature pads ----------
+function setupPad(id){
+  const canvas = document.getElementById(id);
+  const dpr = window.devicePixelRatio || 1;
+  function resize(){
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width*dpr;
+    canvas.height = rect.height*dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr,dpr);
+    ctx.lineWidth = 2.1;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#241F14';
+  }
+  resize();
+  window.addEventListener('resize', resize);
+ 
+  const state = { drawing:false, strokes:[], currentStroke:null };
+  const ctx = canvas.getContext('2d');
+ 
+  function pos(e){
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return {x: clientX-rect.left, y: clientY-rect.top, t: performance.now()};
+  }
+  function start(e){
+    e.preventDefault();
+    state.drawing = true;
+    const p = pos(e);
+    state.currentStroke = [p];
+    ctx.beginPath();
+    ctx.moveTo(p.x,p.y);
+  }
+  function move(e){
+    if(!state.drawing) return;
+    e.preventDefault();
+    const p = pos(e);
+    ctx.lineTo(p.x,p.y);
+    ctx.stroke();
+    state.currentStroke.push(p);
+  }
+  function end(e){
+    if(!state.drawing) return;
+    state.drawing = false;
+    if(state.currentStroke && state.currentStroke.length>1){
+      state.strokes.push(state.currentStroke);
+    }
+    state.currentStroke = null;
+    checkReady();
+  }
+  canvas.addEventListener('mousedown', start);
+  canvas.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', end);
+  canvas.addEventListener('touchstart', start, {passive:false});
+  canvas.addEventListener('touchmove', move, {passive:false});
+  canvas.addEventListener('touchend', end);
+ 
+  return {
+    canvas, ctx, state,
+    clear(){
+      const rect = canvas.getBoundingClientRect();
+      ctx.clearRect(0,0,rect.width,rect.height);
+      state.strokes = [];
+      checkReady();
+    },
+    metrics(){
+      const rect = canvas.getBoundingClientRect();
+      const strokes = state.strokes;
+      if(strokes.length===0) return null;
+ 
+      let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+      let pathLen=0, totalPoints=0;
+      let velocities=[];
+      strokes.forEach(stroke=>{
+        for(let i=0;i<stroke.length;i++){
+          const p = stroke[i];
+          minX=Math.min(minX,p.x); maxX=Math.max(maxX,p.x);
+          minY=Math.min(minY,p.y); maxY=Math.max(maxY,p.y);
+          totalPoints++;
+          if(i>0){
+            const prev = stroke[i-1];
+            const d = Math.hypot(p.x-prev.x, p.y-prev.y);
+            const dt = Math.max(1, p.t-prev.t);
+            pathLen += d;
+            velocities.push(d/dt);
+          }
+        }
+      });
+      const bboxW = maxX-minX, bboxH = maxY-minY;
+      const aspect = bboxW/Math.max(1,bboxH);
+ 
+      // ink density: sample pixel alpha in bbox
+      const imgData = ctx.getImageData(0,0,rect.width,rect.height).data;
+      let darkPixels=0, totalPixels=0;
+      for(let y=0;y<rect.height;y+=2){
+        for(let x=0;x<rect.width;x+=2){
+          const idx = (y*rect.width+x)*4;
+          totalPixels++;
+          if(imgData[idx+3] > 10 && imgData[idx] < 150) darkPixels++;
+        }
+      }
+      const density = darkPixels/Math.max(1,totalPixels);
+ 
+      const meanV = velocities.reduce((a,b)=>a+b,0)/Math.max(1,velocities.length);
+      const varV = velocities.reduce((a,b)=>a+(b-meanV)**2,0)/Math.max(1,velocities.length);
+ 
+      return {
+        strokeCount: strokes.length,
+        aspect, density, pathLen,
+        meanVelocity: meanV,
+        velocityVariance: Math.sqrt(varV)
+      };
+    }
+  };
+}
+ 
+const padA = setupPad('padA');
+const padB = setupPad('padB');
+ 
+document.querySelectorAll('[data-clear]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const id = btn.getAttribute('data-clear');
+    (id==='padA'?padA:padB).clear();
+  });
+});
+ 
+function checkReady(){
+  const a = padA.metrics(), b = padB.metrics();
+  runBtn.disabled = !(docData && a && b);
+}
+ 
+// ---------- run examination ----------
+runBtn.addEventListener('click', runExamination);
+ 
+function runExamination(){
+  runBtn.disabled = true;
+  runBtn.textContent = 'Examining…';
+ 
+  const mA = padA.metrics();
+  const mB = padB.metrics();
+ 
+  // similarity scoring (0-100), heuristic
+  const aspectDiff = Math.abs(mA.aspect - mB.aspect) / Math.max(mA.aspect, mB.aspect, 0.01);
+  const densityDiff = Math.abs(mA.density - mB.density) / Math.max(mA.density, mB.density, 0.01);
+  const strokeDiff = Math.abs(mA.strokeCount - mB.strokeCount);
+  const velVarDiff = Math.abs(mA.velocityVariance - mB.velocityVariance) / Math.max(mA.velocityVariance, mB.velocityVariance, 0.01);
+ 
+  let similarity = 100;
+  similarity -= aspectDiff*100*0.28;
+  similarity -= densityDiff*100*0.22;
+  similarity -= strokeDiff*9;
+  similarity -= velVarDiff*100*0.30;
+  similarity = Math.max(4, Math.min(98, Math.round(similarity)));
+ 
+  const integrity = docData.integrity;
+  const overall = Math.round(integrity*0.45 + similarity*0.55);
+ 
+  let verdict, verdictColor;
+  if(overall>=78){ verdict='VERIFIED'; verdictColor='var(--verified)'; }
+  else if(overall>=55){ verdict='REVIEW REQUIRED'; verdictColor='var(--review)'; }
+  else { verdict='FLAGGED'; verdictColor='var(--flag)'; }
+ 
+  const flags = [];
+  if(docData.sharpness < 35) flags.push('Low edge sharpness — possible rescan or compression artifacts');
+  if(docData.structure < 25) flags.push('Unusually uniform document regions — inconsistent with typical printed content');
+  if(strokeDiff >= 3) flags.push(`Stroke count differs by ${strokeDiff} — inconsistent pen-lift pattern`);
+  if(aspectDiff > 0.35) flags.push('Signature proportions diverge significantly between samples');
+  if(velVarDiff > 0.6) flags.push('Drawing rhythm inconsistent — variable stroke velocity between samples');
+  if(flags.length===0) flags.push('No structural anomalies detected in this pass');
+ 
+  renderReport({docData, mA, mB, similarity, integrity, overall, verdict, verdictColor, flags});
+}
+ 
+function renderReport({docData, mA, mB, similarity, integrity, overall, verdict, verdictColor, flags}){
+  const emptyState = document.getElementById('emptyState');
+  if(emptyState) emptyState.remove();
+ 
+  document.getElementById('timestamp').textContent = new Date().toLocaleString();
+ 
+  const body = document.getElementById('reportBody');
+  body.innerHTML = '';
+  const stamp = document.getElementById('stamp');
+  stamp.classList.remove('show');
+  stamp.innerHTML = '';
+ 
+  const lines = [
+    {html: `<span class="lbl">Document integrity ·</span> <span class="val ${gradeClass(integrity)}">${integrity}/100</span>`},
+    {html: `<span class="lbl">Resolution grade ·</span> <span class="val">${Math.round(docData.resolution)}/100</span>`},
+    {html: `<span class="lbl">Structural sharpness ·</span> <span class="val">${Math.round(docData.sharpness)}/100</span>`},
+    {html: `— — —`},
+    {html: `<span class="lbl">Signature A strokes ·</span> <span class="val">${mA.strokeCount}</span> &nbsp; <span class="lbl">Signature B strokes ·</span> <span class="val">${mB.strokeCount}</span>`},
+    {html: `<span class="lbl">Ink density A/B ·</span> <span class="val">${(mA.density*100).toFixed(1)}% / ${(mB.density*100).toFixed(1)}%</span>`},
+    {html: `<span class="lbl">Stroke rhythm variance A/B ·</span> <span class="val">${mA.velocityVariance.toFixed(2)} / ${mB.velocityVariance.toFixed(2)}</span>`},
+    {html: `<span class="lbl">Signature similarity ·</span> <span class="val ${gradeClass(similarity)}">${similarity}/100</span>`},
+    {html: `— — —`},
+  ];
+ 
+  lines.forEach((l,i)=>{
+    const div = document.createElement('div');
+    div.className = 'report-line';
+    div.style.animationDelay = (i*0.09)+'s';
+    div.innerHTML = l.html;
+    body.appendChild(div);
+  });
+ 
+  // flags block
+  const flagsHeader = document.createElement('div');
+  flagsHeader.className = 'report-line';
+  flagsHeader.style.animationDelay = (lines.length*0.09)+'s';
+  flagsHeader.innerHTML = `<span class="lbl">Findings:</span>`;
+  body.appendChild(flagsHeader);
+ 
+  flags.forEach((f,i)=>{
+    const div = document.createElement('div');
+    div.className = 'report-line';
+    div.style.animationDelay = ((lines.length+1+i)*0.09)+'s';
+    div.innerHTML = `&nbsp;&nbsp;· ${f}`;
+    body.appendChild(div);
+  });
+ 
+  const overallDelay = (lines.length + flags.length + 2)*0.09;
+  const overallDiv = document.createElement('div');
+  overallDiv.className = 'report-line';
+  overallDiv.style.animationDelay = overallDelay+'s';
+  overallDiv.innerHTML = `<br><span class="lbl">Overall confidence ·</span> <span class="val ${gradeClass(overall)}">${overall}/100</span>
+    <div class="scorebar"><i style="width:${overall}%; background:${verdictColor}"></i></div>`;
+  body.appendChild(overallDiv);
+ 
+  // stamp after report finishes printing
+  setTimeout(()=>{
+    stamp.style.borderColor = verdictColor;
+    stamp.style.color = verdictColor;
+    stamp.innerHTML = `${verdict}<small>Case ${document.getElementById('caseNo').textContent}</small>`;
+    stamp.classList.add('show');
+  }, (overallDelay+0.4)*1000);
+ 
+  runBtn.disabled = false;
+  runBtn.textContent = 'Run Examination Again';
+}
+ 
+function gradeClass(score){
+  if(score>=78) return 'ok';
+  if(score>=55) return 'warn';
+  return 'bad';
+}
+</script>
+</body>
+</html>
+ 
+
